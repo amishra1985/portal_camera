@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) Meta Platforms, Inc. and affiliates.
+     This source code is licensed under the MIT license found in the
+     LICENSE file in the root directory of this source tree. -->
+<resources>
+    <string name="app_name">Camera App</string>
+
+    <!-- App bar -->
+    <string name="title_ui_showcase">UI Showcase</string>
+
+    <!-- Section headers -->
+    <string name="section_ui_elements">UI Elements</string>
+    <string name="section_permission_requests">Permission Requests</string>
+    <string name="section_camera_stream">Camera Stream</string>
+    <string name="section_audio_recorder">Audio Recorder</string>
+    <string name="section_effects">Effects</string>
+
+
+    <!-- Permissions -->
+    <string name="permission_camera">Camera</string>
+    <string name="permission_location">Fine Location</string>
+    <string name="permission_contacts">Read Contacts</string>
+    <string name="permission_audio">Record Audio</string>
+    <string name="permission_all">All at once</string>
+    <string name="status_granted">Granted</string>
+    <string name="status_denied">Denied</string>
+    <string name="btn_request">Request</string>
+
+    <!-- Camera -->
+    <string name="take_picture">Take Picture</string>
+    <string name="record_video">Record Video</string>
+    <string name="stop_recording">Stop Recording</string>
+    <string name="btn_open_camera">Open Camera</string>
+    <string name="btn_close_camera">Close Camera</string>
+    <string name="error_camera_permission">Camera permission required to use this app.</string>
+    <string name="camera_back">Back</string>
+    <string name="camera_front">Front</string>
+    <string name="camera_other">Cam %d</string>
+    <string name="error_no_camera">No camera found on this device.</string>
+    <string name="error_camera_generic">Camera error.</string>
+    <string name="effect_none">None</string>
+    <string name="effect_split_vertical">Vertical Split</string>
+    <string name="effect_split_horizontal">Horizontal Split</string>
+
+    <!-- Audio recorder -->
+    <string name="audio_status_idle">Ready to record</string>
+    <string name="audio_status_recording">Recording…</string>
+    <string name="audio_status_recorded">Recording saved — tap Play to listen</string>
+    <string name="audio_status_playing">Playing back…</string>
+    <string name="error_audio_permission">Microphone permission required — grant it in the section above.</string>
+    <string name="btn_record">Record</string>
+    <string name="btn_stop">Stop</string>
+    <string name="btn_play">Play</string>
+</resources>
