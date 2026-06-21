@@ -24,6 +24,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
@@ -80,6 +81,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 private const val FILENAME_FORMAT = "yyyy-MM-dd-HH-mm-ss-SSS"
 
@@ -179,6 +181,18 @@ fun CameraSection() {
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
     val previewUseCase = remember { Preview.Builder().setTargetRotation(displayRotation).build() }
 
+    // ── AR face tracking ──────────────────────────────────────────────────────
+
+    var arGlassesEnabled by remember { mutableStateOf(false) }
+    var detectedFaces by remember { mutableStateOf<List<FaceData>>(emptyList()) }
+    val faceTracker = remember { FaceTracker() }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val imageAnalysis = remember {
+        ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build()
+    }
+
     // ── Permissions ───────────────────────────────────────────────────────────
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -217,6 +231,7 @@ fun CameraSection() {
             // required clockwise rotation here so the renderer can apply it.
             request.setTransformationInfoListener(ContextCompat.getMainExecutor(context)) { info ->
                 glView.setPreviewRotation(info.rotationDegrees)
+
             }
         }
 
@@ -224,10 +239,19 @@ fun CameraSection() {
             cameraProvider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_FRONT_CAMERA,
-                previewUseCase, imageCapture, videoCapture
+                previewUseCase, imageCapture, videoCapture, imageAnalysis
             )
         } catch (exc: Exception) {
-            Log.e("CameraSection", "Use case binding failed", exc)
+            Log.w("CameraSection", "4-use-case binding failed, retrying without ImageAnalysis", exc)
+            try {
+                cameraProvider.bindToLifecycle(
+                    lifecycleOwner,
+                    CameraSelector.DEFAULT_FRONT_CAMERA,
+                    previewUseCase, imageCapture, videoCapture
+                )
+            } catch (exc2: Exception) {
+                Log.e("CameraSection", "Use case binding failed", exc2)
+            }
         }
     }
 
@@ -249,12 +273,41 @@ fun CameraSection() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // ── AR tracker lifecycle ──────────────────────────────────────────────────
+
+    DisposableEffect(Unit) {
+        onDispose {
+            faceTracker.close()
+            analysisExecutor.shutdown()
+        }
+    }
+
+    // Set / clear analyzer whenever AR glasses toggle changes.
+    DisposableEffect(arGlassesEnabled) {
+        if (arGlassesEnabled) {
+            imageAnalysis.setAnalyzer(analysisExecutor) { imageProxy ->
+                faceTracker.analyze(imageProxy) { faces ->
+                    coroutineScope.launch(Dispatchers.Main) { detectedFaces = faces }
+                }
+            }
+        }
+        onDispose {
+            imageAnalysis.clearAnalyzer()
+            detectedFaces = emptyList()
+        }
+    }
+
     // ── UI ────────────────────────────────────────────────────────────────────
 
     if (hasPermissions) {
         Box(modifier = Modifier.fillMaxSize()) {
 
             AndroidView(factory = { glView }, modifier = Modifier.fillMaxSize())
+
+            // AR glasses overlay
+            if (arGlassesEnabled) {
+                FaceArOverlay(faces = detectedFaces, modifier = Modifier.fillMaxSize())
+            }
 
             // Countdown overlay
             if (isCountdownRunning) {
@@ -327,6 +380,18 @@ fun CameraSection() {
                         }
                     }
                 }
+
+                // AR glasses toggle
+                Button(
+                    onClick = { arGlassesEnabled = !arGlassesEnabled },
+                    enabled = !isCountdownRunning && !isProcessingVideo,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (arGlassesEnabled) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surface,
+                        contentColor = if (arGlassesEnabled) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurface
+                    )
+                ) { Text(if (arGlassesEnabled) "AR: Glasses ON" else "AR: Off") }
 
                 // Take photo / Record video
                 Row(
